@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternatore trifase - simulazione</title>
+<style>
+:root{--bg:#fff;--fg:#1f1f1f;--muted:#5e5e5e;--line:#b3b3b3;--card:#f5f5f3}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1f1e;--fg:#ececec;--muted:#a8a8a8;--line:#666;--card:#2b2b29}}
+body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--muted);font-size:14px}
+.card{background:var(--card);border-radius:12px;padding:12px}
+svg{width:100%;height:auto;display:block}
+.t{font-size:12px;fill:var(--muted)}
+.th{font-size:14px;font-weight:500}
+.row{display:flex;align-items:center;gap:12px;margin-top:10px}
+button{cursor:pointer;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:14px}
+input[type=range]{flex:1}
+.vals{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--muted)}
+.vals b{font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<h1>Alternatore trifase</h1>
+<p class="sub">Il rotore gira e induce tre tensioni sfasate di 120° nelle bobine A, B, C dello statore.</p>
+<div class="card">
+<svg viewBox="0 0 680 300" role="img" aria-label="Rotore e tensioni trifase">
+<circle cx="130" cy="150" r="112" fill="none" stroke="#878787" stroke-width="1"/>
+<line x1="130" y1="150" x2="130" y2="40" stroke="#D85A30" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="130" y1="150" x2="227" y2="206" stroke="#1D9E75" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="130" y1="150" x2="33" y2="206" stroke="#7F77DD" stroke-width="1" stroke-dasharray="4 4"/>
+<g id="rotor">
+<rect x="120" y="85" width="20" height="65" fill="#E24B4A"/>
+<rect x="120" y="150" width="20" height="65" fill="#378ADD"/>
+<text class="th" x="130" y="102" text-anchor="middle" dominant-baseline="central" fill="#fff">N</text>
+<text class="th" x="130" y="198" text-anchor="middle" dominant-baseline="central" fill="#fff">S</text>
+</g>
+<circle cx="130" cy="150" r="5" fill="#878787"/>
+<circle cx="130" cy="38" r="14" fill="#D85A30"/><text class="th" x="130" y="38" text-anchor="middle" dominant-baseline="central" fill="#fff">A</text>
+<circle cx="227" cy="206" r="14" fill="#1D9E75"/><text class="th" x="227" y="206" text-anchor="middle" dominant-baseline="central" fill="#fff">B</text>
+<circle cx="33" cy="206" r="14" fill="#7F77DD"/><text class="th" x="33" y="206" text-anchor="middle" dominant-baseline="central" fill="#fff">C</text>
+<line x1="300" y1="150" x2="640" y2="150" stroke="#878787" stroke-width="0.7"/>
+<path id="pA" d="" fill="none" stroke="#D85A30" stroke-width="2"/>
+<path id="pB" d="" fill="none" stroke="#1D9E75" stroke-width="2"/>
+<path id="pC" d="" fill="none" stroke="#7F77DD" stroke-width="2"/>
+<line id="cur" x1="300" y1="45" x2="300" y2="255" stroke="#878787" stroke-width="1" stroke-dasharray="3 3"/>
+<circle id="dA" cx="300" cy="150" r="5" fill="#D85A30"/>
+<circle id="dB" cx="300" cy="150" r="5" fill="#1D9E75"/>
+<circle id="dC" cx="300" cy="150" r="5" fill="#7F77DD"/>
+<text class="t" x="300" y="278" text-anchor="middle">0°</text>
+<text class="t" x="470" y="278" text-anchor="middle">180°</text>
+<text class="t" x="640" y="278" text-anchor="middle">360°</text>
+</svg>
+<div class="row">
+<button id="pp">Pausa</button>
+<input type="range" id="sl" min="0" max="360" value="0">
+<span id="ang" style="min-width:44px;text-align:right;font-size:14px;color:var(--muted)">0°</span>
+</div>
+<div class="vals">
+<span>Fase A: <b id="vA" style="color:#D85A30">0.00</b></span>
+<span>Fase B: <b id="vB" style="color:#1D9E75">0.00</b></span>
+<span>Fase C: <b id="vC" style="color:#7F77DD">0.00</b></span>
+<span>Somma: <b id="vS">0.00</b></span>
+</div>
+</div>
+</main>
+<script>
+var x0=300,W=340,amp=90,base=150,a=0,playing=true,last=null;
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce)playing=false;
+function mk(ph){var d='';for(var t=0;t<=360;t+=4){var x=x0+t/360*W,y=base-amp*Math.sin((t-ph)*Math.PI/180);d+=(t?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);}return d;}
+document.getElementById('pA').setAttribute('d',mk(0));
+document.getElementById('pB').setAttribute('d',mk(120));
+document.getElementById('pC').setAttribute('d',mk(240));
+function f(v){return (Math.round(v*100)/100+0).toFixed(2);}
+function upd(){
+var r=a*Math.PI/180,x=x0+a/360*W;
+document.getElementById('rotor').setAttribute('transform','rotate('+a+' 130 150)');
+document.getElementById('cur').setAttribute('x1',x);document.getElementById('cur').setAttribute('x2',x);
+var e=[Math.sin(r),Math.sin(r-2*Math.PI/3),Math.sin(r-4*Math.PI/3)],ids=['dA','dB','dC'],vs=['vA','vB','vC'];
+for(var i=0;i<3;i++){var c=document.getElementById(ids[i]);c.setAttribute('cx',x);c.setAttribute('cy',base-amp*e[i]);document.getElementById(vs[i]).textContent=f(e[i]);}
+document.getElementById('vS').textContent=f(e[0]+e[1]+e[2]);
+document.getElementById('ang').textContent=Math.round(a)+'°';
+document.getElementById('sl').value=Math.round(a);
+}
+function tick(ts){if(last===null)last=ts;var dt=(ts-last)/1000;last=ts;if(playing){a=(a+60*dt)%360;upd();}requestAnimationFrame(tick);}
+document.getElementById('sl').addEventListener('input',function(){a=+this.value;upd();});
+var pp=document.getElementById('pp');
+pp.textContent=playing?'Pausa':'Avvia';
+pp.addEventListener('click',function(){playing=!playing;pp.textContent=playing?'Pausa':'Avvia';});
+upd();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
